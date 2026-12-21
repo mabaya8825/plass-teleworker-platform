@@ -51,3 +51,8 @@ main .page:not(.plassStandardPage) form > button[type="submit"] {
     margin-top: 12px;
   }
 }
+
+/* Project packages are a service catalog, not a financial statement. */
+#renovations .finScroll th,
+#renovations .finScroll td { text-align: left; }
+#renovations .finScroll table { min-width: 520px; }
