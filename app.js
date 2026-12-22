@@ -11,7 +11,8 @@ const money=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',maximum
 const currency=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2});
 const tabs=[['welcome','Welcome'],['hardware','Hardware'],['marketplace','Marketplace'],['renovations','Home Renovations & Repairs'],['appointments','Appointments'],['family','Family & Friends'],['local','Independent Marketplace'],['academies','Academies'],['campus','Employee Campus'],['bislig-campus','Bislig Campus'],['california-campus','California Campus'],['community','Community Facilities'],['rewards','Data Rewards'],['manufacturing','Manufacturing'],['research','Research & Development'],['stories','Day in the Life'],['simulations','Client Simulations'],['financials','Financials'],['impact','Human Impact'],['repair','Repair & Maintenance'],['videos','Videos'],['settings','Settings'],['share','Share This App'],['apps','PLASS Apps'],['about','About Me'],['example-deliverables','Two-hour meal preparation'],["deliver-home-repair","Minor home repairs"],["deliver-painting","Home improvement — accent wall"],["deliver-furniture","Furniture assembly"],["deliver-tv","TV installation assistance"],["deliver-garden","Container gardening"],["deliver-cleaning","Kitchen and bathroom reset"],['inventory-records','Inventory & Records'],['deliver-inventory','Household inventory & records'],['service-efficiency','Service Efficiency & Techniques'],['project-planner','Project folders & planning']];
 const groups=[
-['Welcome',['welcome','impact']],
+['Welcome',['welcome']],
+['Human Impact',['impact']],
 ['Services',['marketplace','renovations','inventory-records','service-efficiency']],
 ['Example Deliverables',['example-deliverables',"deliver-home-repair","deliver-painting","deliver-furniture","deliver-tv","deliver-garden","deliver-cleaning","deliver-inventory"]],
 ['Technology',['hardware','manufacturing','research','repair']],
@@ -25,7 +26,9 @@ const groups=[
 ['About Me',['about']]
 ];
 const pageTitle=id=>tabs.find(x=>x[0]===id)?.[1]||'Welcome';
-const groupFor=id=>groups.find(([,ids])=>ids.includes(id))||groups[0];
+const groupLanding=ids=>'contents-'+ids[0];
+const groupTarget=ids=>ids.length>1?groupLanding(ids):ids[0];
+const groupFor=id=>groups.find(([,ids])=>(ids.includes(id)||groupLanding(ids)===id))||groups[0];
 function chapterControls(ids,index){
   const controls=document.createElement('div');controls.className='chapter-controls';controls.setAttribute('aria-label','Chapter navigation');
   [['First',0,index===0],['Previous',index-1,index===0],['Next',index+1,index===ids.length-1],['Last',ids.length-1,index===ids.length-1]].forEach(([label,target,disabled])=>{
@@ -33,23 +36,18 @@ function chapterControls(ids,index){
   });return controls;
 }
 function buildChapterNavigation(){
-  for(const [title,ids] of groups){
-    if(ids.length===1&&ids[0]!=='example-deliverables')continue;
-    ids.forEach((id,index)=>{
-      const page=$(id);if(!page)return;
-      const panel=document.createElement('div');panel.className='chapter-nav';
-      const heading=document.createElement('h2');heading.textContent=title;panel.append(heading);
-      const count=document.createElement('p');count.className='chapter-count';count.textContent=(index+1)+' / '+ids.length+' · '+pageTitle(id);panel.append(count);
-      const details=document.createElement('details');details.open=index===0;const summary=document.createElement('summary');summary.textContent='Table of contents';details.append(summary);
-      const toc=document.createElement('ol');toc.className='chapter-toc';
-      ids.forEach((target,i)=>{const li=document.createElement('li');const b=document.createElement('button');b.type='button';b.dataset.go=target;b.textContent=(i+1)+'. '+pageTitle(target);if(target===id)b.setAttribute('aria-current','page');li.append(b);toc.append(li)});details.append(toc);panel.append(details);
-      if(ids.length>1){
-        panel.append(chapterControls(ids,index));const field=document.createElement('div');field.className='chapter-select';const label=document.createElement('label');label.htmlFor='chapter-go-'+id;label.textContent='Go to';const select=document.createElement('select');select.id=label.htmlFor;ids.forEach((target,i)=>{const opt=document.createElement('option');opt.value=target;opt.textContent=(i+1)+'. '+pageTitle(target);select.append(opt)});select.value=id;select.addEventListener('change',()=>go(select.value));field.append(label,select);panel.append(field);
-        const footer=document.createElement('div');footer.className='chapter-nav chapter-footer';const p=document.createElement('p');p.className='chapter-count';p.textContent=title+' · '+(index+1)+' / '+ids.length;footer.append(p,chapterControls(ids,index));page.append(footer);
-      }
-      page.prepend(panel);
-    });
-  }
+ const style=document.createElement('style');style.textContent='.contents-list{display:grid;gap:0;margin:16px 0}.contents-list button{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;padding:12px 4px;margin:0!important;border:0!important;border-bottom:1px solid #d5e0d7!important;border-radius:0!important;background:transparent!important;color:#335749!important;box-shadow:none!important;font-weight:500;min-height:44px}.chapter-back{margin:0 0 12px!important;background:transparent!important;color:#335749!important;border:1px solid #789588!important}.chapter-detail{margin:0 0 16px}.chapter-detail .chapter-controls{margin:8px 0}.chapter-detail .chapter-count{font-size:14px;color:#53695e}';document.head.append(style);
+ for(const [title,ids] of groups){
+  if(ids.length<2)continue;
+  const landing=groupLanding(ids);tabs.push([landing,title]);
+  const page=document.createElement('section');page.id=landing;page.className='page';page.hidden=true;
+  const h=document.createElement('h1');h.textContent=title;page.append(h);
+  const p=document.createElement('p');p.textContent='Table of contents';page.append(p);
+  const list=document.createElement('div');list.className='contents-list';
+  ids.forEach((id,i)=>{const b=document.createElement('button');b.type='button';b.dataset.go=id;const label=document.createElement('span');label.textContent=(i+1)+'. '+pageTitle(id);const arrow=document.createElement('span');arrow.textContent='›';arrow.setAttribute('aria-hidden','true');b.append(label,arrow);list.append(b);
+   const detail=$(id);if(!detail)return;const panel=document.createElement('div');panel.className='chapter-detail';const back=document.createElement('button');back.type='button';back.className='chapter-back';back.dataset.go=landing;back.textContent='‹ Back to table of contents';const count=document.createElement('p');count.className='chapter-count';count.textContent=(i+1)+' of '+ids.length+' · '+title;panel.append(back,count);detail.prepend(panel);const footer=document.createElement('div');footer.className='chapter-detail';footer.append(chapterControls(ids,i));detail.append(footer);
+  });page.append(list);document.querySelector('main').append(page);
+ }
 }
 
 const project=(id,cat,name,deliver,prep,safety='A cleared workspace, live local supervision when needed, and an emergency stop are required. Target deliverables would be confirmed in advance.')=>({id,cat,name,deliver,prep,safety});
@@ -100,8 +98,8 @@ function write(key,v){try{localStorage.setItem('tw-'+key,JSON.stringify(v));retu
 let appointments=read('appointments'),invites=read('invites'),selected=null;
 function closeDrawer(){$('drawer').classList.remove('open');$('drawer').inert=true;$('shade').hidden=true;$('menu').setAttribute('aria-expanded','false')}
 function go(id){if(!tabs.some(x=>x[0]===id))id='welcome';if(location.hash!=='#'+id)location.hash=id;else show(id)}
-function show(id){if(!tabs.some(x=>x[0]===id))id='welcome';const selectedGroup=groupFor(id);const chapterSelect=$('chapter-go-'+id);if(chapterSelect)chapterSelect.value=id;document.querySelectorAll('.page').forEach(el=>el.hidden=el.id!==id);document.querySelectorAll('#nav button').forEach(el=>{const active=el.dataset.go===selectedGroup[1][0];el.classList.toggle('active',active);if(active)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')});document.querySelectorAll('#videos iframe[data-video-src]').forEach(frame=>{if(id==='videos'){if(!frame.hasAttribute('src'))frame.src=frame.dataset.videoSrc}else if(frame.hasAttribute('src'))frame.removeAttribute('src')});closeDrawer();window.scrollTo({top:0,left:0,behavior:'instant'});document.title=pageTitle(id)+' · PLASS Teleworker Platform'}
-$('nav').innerHTML=groups.map(([name,ids])=>(ids[0]==='share'?'<hr>':'')+'<button type="button" data-go="'+ids[0]+'">'+name.replace(/&/g,'&amp;')+'</button>').join('');
+function show(id){if(!tabs.some(x=>x[0]===id))id='welcome';const selectedGroup=groupFor(id);const chapterSelect=$('chapter-go-'+id);if(chapterSelect)chapterSelect.value=id;document.querySelectorAll('.page').forEach(el=>el.hidden=el.id!==id);document.querySelectorAll('#nav button').forEach(el=>{const active=el.dataset.go===groupTarget(selectedGroup[1]);el.classList.toggle('active',active);if(active)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')});document.querySelectorAll('#videos iframe[data-video-src]').forEach(frame=>{if(id==='videos'){if(!frame.hasAttribute('src'))frame.src=frame.dataset.videoSrc}else if(frame.hasAttribute('src'))frame.removeAttribute('src')});closeDrawer();window.scrollTo({top:0,left:0,behavior:'instant'});document.title=pageTitle(id)+' · PLASS Teleworker Platform'}
+$('nav').innerHTML=groups.map(([name,ids])=>(ids[0]==='share'?'<hr>':'')+'<button type="button" data-go="'+groupTarget(ids)+'">'+name.replace(/&/g,'&amp;')+'</button>').join('');
 buildChapterNavigation();
 function renderDeliverValue(){const rate=Math.max(0,Math.min(10000,Number($('deliverRate').value)||0)),meals=Number($('deliverMeals').value);$('deliverMealCount').textContent=meals;$('deliverTotal').textContent='$'+(rate*2).toFixed(2);$('deliverUnit').textContent='$'+(rate*2/meals).toFixed(2)}
 $('deliverRate').addEventListener('input',renderDeliverValue);$('deliverMeals').addEventListener('input',renderDeliverValue);renderDeliverValue();
