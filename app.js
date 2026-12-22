@@ -146,3 +146,10 @@ $('sim2FiveYear').innerHTML='<div class="finScroll"><table><thead><tr><th>Cost o
 }
 ids.forEach(id=>$(id).addEventListener('input',render));render();
 })();
+
+(()=>{
+const slider=$('profitShare'),out=$('revisedProfitResults'),note=$('profitShareValue');if(!slider||!out||!note)return;
+const rows=[{year:1,rev:14182875,profit:1496882.3275862057,ops:100},{year:2,rev:21001500,profit:2384039.655172415,ops:200},{year:3,rev:36930187.5,profit:5330550.6465517245,ops:350},{year:4,rev:57832500,profit:9905074.137931034,ops:500},{year:5,rev:81482812.5,profit:14001042.456896544,ops:750}];const million=n=>'$'+(n/1e6).toFixed(2)+'M';
+function render(){const share=Number(slider.value)/100;const dailyRate=Math.max(500/58,6*12*share);const results=rows.map(r=>{const fullDays=r.ops*250*.75,old=fullDays*6*12,newPay=fullDays*dailyRate,profit=r.profit+(old-newPay)*1.2;return{...r,profit,exp:r.rev-profit,margin:profit/r.rev}});note.textContent=Math.round(share*100)+'% employee share · '+currency(12*share)+'/booked hour · '+currency(24*share)+'/two-hour booking before daily floor';out.innerHTML='<div class="stats"><div><b>'+million(results[0].profit)+'</b><span>Year 1 operating profit</span></div><div><b>'+(100*results[0].margin).toFixed(1)+'%</b><span>Year 1 operating margin</span></div><div><b>'+million(results[4].profit)+'</b><span>Year 5 operating profit</span></div></div><div class="finScroll"><table><thead><tr><th>Year</th><th>Net revenue</th><th>Operating expenses</th><th>Operating profit</th><th>Margin</th></tr></thead><tbody>'+results.map(r=>'<tr><td>'+r.year+'</td><td>'+million(r.rev)+'</td><td>'+million(r.exp)+'</td><td>'+million(r.profit)+'</td><td>'+(100*r.margin).toFixed(1)+'%</td></tr>').join('')+'</tbody></table></div><p class="fine">The remaining 25% of modeled workdays have no paid bookings and receive the daily floor. Actual daily booking patterns and tier mix may change top-up costs.</p>'}
+slider.addEventListener('input',render);render();
+})();
