@@ -131,5 +131,5 @@ install.addEventListener('click',async()=>{if(deferred){const p=deferred;deferre
 document.querySelectorAll('.plassStandardPage').forEach(page=>{page.querySelector('[data-plass-close]').dataset.go='welcome';const copy=page.querySelector('[data-plass-copy]');if(copy)copy.onclick=async()=>{const input=page.querySelector('input'),status=page.querySelector('[role=status]');try{await navigator.clipboard.writeText(input.value);status.textContent='Link copied.'}catch{input.focus();input.select();status.textContent='Select and copy the link above.'}}});
 })();
 </script>
-<script src="app.js" defer></script><script src="finance.js" defer></script><script src="hardware-cost.js" defer></script>
+<script src="app.js?v=49" defer></script><script src="finance.js" defer></script><script src="hardware-cost.js" defer></script>
 </body></html>
