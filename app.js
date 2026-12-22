@@ -9,7 +9,49 @@ function requireNetwork(){if(hasNetwork())return true;accessPlan();return false}
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
 const currency=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2});
-const tabs=[['welcome','Welcome'],['hardware','Hardware'],['marketplace','Marketplace'],['renovations','Home Renovations & Repairs'],['appointments','Appointments'],['family','Family & Friends'],['local','Independent Marketplace'],['academies','Academies'],['campus','Employee Campus'],['bislig-campus','Bislig Campus'],['california-campus','California Campus'],['community','Community Facilities'],['rewards','Data Rewards'],['manufacturing','Manufacturing'],['research','Research & Development'],['stories','Day in the Life'],['simulations','Client Simulations'],['financials','Financials'],['impact','Human Impact'],['repair','Repair & Maintenance'],['videos','Videos'],['settings','Settings'],['share','Share This App'],['apps','PLASS Apps'],['about','About Me']];
+const tabs=[['welcome','Welcome'],['hardware','Hardware'],['marketplace','Marketplace'],['renovations','Home Renovations & Repairs'],['appointments','Appointments'],['family','Family & Friends'],['local','Independent Marketplace'],['academies','Academies'],['campus','Employee Campus'],['bislig-campus','Bislig Campus'],['california-campus','California Campus'],['community','Community Facilities'],['rewards','Data Rewards'],['manufacturing','Manufacturing'],['research','Research & Development'],['stories','Day in the Life'],['simulations','Client Simulations'],['financials','Financials'],['impact','Human Impact'],['repair','Repair & Maintenance'],['videos','Videos'],['settings','Settings'],['share','Share This App'],['apps','PLASS Apps'],['about','About Me'],['example-deliverables','Two-hour meal preparation']];
+const groups=[
+['Welcome',['welcome','impact']],
+['Services',['marketplace','renovations']],
+['Example Deliverables',['example-deliverables']],
+['Technology',['hardware','manufacturing','research','repair']],
+['Customers',['appointments','family','local','settings']],
+['Workforce',['academies','campus','community']],
+['Campuses',['bislig-campus','california-campus']],
+['Business & Financials',['financials','simulations','rewards']],
+['Videos & Lectures',['videos','stories']],
+['Share This App',['share']],
+['PLASS Apps',['apps']],
+['About Me',['about']]
+];
+const pageTitle=id=>tabs.find(x=>x[0]===id)?.[1]||'Welcome';
+const groupFor=id=>groups.find(([,ids])=>ids.includes(id))||groups[0];
+function chapterControls(ids,index){
+  const controls=document.createElement('div');controls.className='chapter-controls';controls.setAttribute('aria-label','Chapter navigation');
+  [['First',0,index===0],['Previous',index-1,index===0],['Next',index+1,index===ids.length-1],['Last',ids.length-1,index===ids.length-1]].forEach(([label,target,disabled])=>{
+    const button=document.createElement('button');button.type='button';button.className='outline';button.textContent=label;button.disabled=disabled;if(!disabled)button.dataset.go=ids[target];controls.append(button);
+  });return controls;
+}
+function buildChapterNavigation(){
+  for(const [title,ids] of groups){
+    if(ids.length===1&&ids[0]!=='example-deliverables')continue;
+    ids.forEach((id,index)=>{
+      const page=$(id);if(!page)return;
+      const panel=document.createElement('div');panel.className='chapter-nav';
+      const heading=document.createElement('h2');heading.textContent=title;panel.append(heading);
+      const count=document.createElement('p');count.className='chapter-count';count.textContent=(index+1)+' / '+ids.length+' · '+pageTitle(id);panel.append(count);
+      const details=document.createElement('details');details.open=index===0;const summary=document.createElement('summary');summary.textContent='Table of contents';details.append(summary);
+      const toc=document.createElement('ol');toc.className='chapter-toc';
+      ids.forEach((target,i)=>{const li=document.createElement('li');const b=document.createElement('button');b.type='button';b.dataset.go=target;b.textContent=(i+1)+'. '+pageTitle(target);if(target===id)b.setAttribute('aria-current','page');li.append(b);toc.append(li)});details.append(toc);panel.append(details);
+      if(ids.length>1){
+        panel.append(chapterControls(ids,index));const field=document.createElement('div');field.className='chapter-select';const label=document.createElement('label');label.htmlFor='chapter-go-'+id;label.textContent='Go to';const select=document.createElement('select');select.id=label.htmlFor;ids.forEach((target,i)=>{const opt=document.createElement('option');opt.value=target;opt.textContent=(i+1)+'. '+pageTitle(target);select.append(opt)});select.value=id;select.addEventListener('change',()=>go(select.value));field.append(label,select);panel.append(field);
+        const footer=document.createElement('div');footer.className='chapter-nav chapter-footer';const p=document.createElement('p');p.className='chapter-count';p.textContent=title+' · '+(index+1)+' / '+ids.length;footer.append(p,chapterControls(ids,index));page.append(footer);
+      }
+      page.prepend(panel);
+    });
+  }
+}
+
 const project=(id,cat,name,deliver,prep,safety='A cleared workspace, live local supervision when needed, and an emergency stop are required. Target deliverables would be confirmed in advance.')=>({id,cat,name,deliver,prep,safety});
 const projects=[
 project('english-conversation','English language immersion','Everyday English conversation','Practice spontaneous conversation, pronunciation, listening and real-world situations with a California-based English educator; receive constructive feedback and a practice plan.',['Topic and current English proficiency','Reliable audio/video connection','Learning goals and consent'],'California educator only. No robot or headset needed. For minors, require guardian consent and appropriate supervision.'),
@@ -57,8 +99,11 @@ function write(key,v){try{localStorage.setItem('tw-'+key,JSON.stringify(v));retu
 let appointments=read('appointments'),invites=read('invites'),selected=null;
 function closeDrawer(){$('drawer').classList.remove('open');$('drawer').inert=true;$('shade').hidden=true;$('menu').setAttribute('aria-expanded','false')}
 function go(id){if(!tabs.some(x=>x[0]===id))id='welcome';if(location.hash!=='#'+id)location.hash=id;else show(id)}
-function show(id){if(!tabs.some(x=>x[0]===id))id='welcome';document.querySelectorAll('.page').forEach(el=>el.hidden=el.id!==id);document.querySelectorAll('#nav button').forEach(el=>{el.classList.toggle('active',el.dataset.go===id);if(el.dataset.go===id)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')});document.querySelectorAll('#videos iframe[data-video-src]').forEach(frame=>{if(id==='videos'){if(!frame.hasAttribute('src'))frame.src=frame.dataset.videoSrc}else if(frame.hasAttribute('src'))frame.removeAttribute('src')});closeDrawer();window.scrollTo(0,0);document.title=tabs.find(x=>x[0]===id)[1]+' · PLASS Teleworker Platform'}
-$('nav').innerHTML=tabs.map(([id,name],i)=>(id==='stories'?'<hr>':'')+'<button data-go="'+id+'">'+name+'</button>').join('');
+function show(id){if(!tabs.some(x=>x[0]===id))id='welcome';const selectedGroup=groupFor(id);const chapterSelect=$('chapter-go-'+id);if(chapterSelect)chapterSelect.value=id;document.querySelectorAll('.page').forEach(el=>el.hidden=el.id!==id);document.querySelectorAll('#nav button').forEach(el=>{const active=el.dataset.go===selectedGroup[1][0];el.classList.toggle('active',active);if(active)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')});document.querySelectorAll('#videos iframe[data-video-src]').forEach(frame=>{if(id==='videos'){if(!frame.hasAttribute('src'))frame.src=frame.dataset.videoSrc}else if(frame.hasAttribute('src'))frame.removeAttribute('src')});closeDrawer();window.scrollTo({top:0,left:0,behavior:'instant'});document.title=pageTitle(id)+' · PLASS Teleworker Platform'}
+$('nav').innerHTML=groups.map(([name,ids])=>(ids[0]==='share'?'<hr>':'')+'<button type="button" data-go="'+ids[0]+'">'+name.replace(/&/g,'&amp;')+'</button>').join('');
+buildChapterNavigation();
+function renderDeliverValue(){const rate=Math.max(0,Math.min(10000,Number($('deliverRate').value)||0)),meals=Number($('deliverMeals').value);$('deliverMealCount').textContent=meals;$('deliverTotal').textContent='$'+(rate*2).toFixed(2);$('deliverUnit').textContent='$'+(rate*2/meals).toFixed(2)}
+$('deliverRate').addEventListener('input',renderDeliverValue);$('deliverMeals').addEventListener('input',renderDeliverValue);renderDeliverValue();
 $('menu').addEventListener('click',()=>{$('drawer').inert=false;$('drawer').classList.add('open');$('shade').hidden=false;$('menu').setAttribute('aria-expanded','true');$('closeMenu').focus()});$('closeMenu').onclick=closeDrawer;$('shade').onclick=closeDrawer;window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('drawer').classList.contains('open')){closeDrawer();$('menu').focus()}});
 function card(p){const clinical=['health','dental','medreview','urgent'].includes(p.id);return '<article class="project"><div class="pic" data-photo="'+p.cat+'" aria-hidden="true"></div><div class="body"><div class="meta">'+p.cat+' · '+(clinical?'Licensed provider quote · up to 2h':isLanguage(p)?'California · Live audio/video · 2 hours':'2-hour appointment')+'</div><div class="title"><h3>'+p.name+'</h3><div class="price">'+(clinical?'Quote':isLanguage(p)?'CA '+currency(rate(p,'California')*2*1.1):'PH '+currency(rate(p,'Philippines')*2*1.1))+'</div></div><p class="deliver">'+p.deliver+'</p><details><summary>What to prepare</summary><ul>'+p.prep.map(v=>'<li>'+v+'</li>').join('')+'</ul><p class="fine">'+p.safety+'</p></details><button data-book="'+p.id+'">'+(clinical?'Plan clinician visit':'Plan appointment')+'</button></div></article>'}
