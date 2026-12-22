@@ -16,11 +16,11 @@ const groups=[
 ['Services',['marketplace','renovations','inventory-records','service-efficiency']],
 ['Example Deliverables',['example-deliverables',"deliver-home-repair","deliver-painting","deliver-furniture","deliver-tv","deliver-garden","deliver-cleaning","deliver-inventory"]],
 ['Technology',['hardware','manufacturing','research','repair']],
-['Customers',['appointments','project-planner','family','local','settings']],
+['Customers',['appointments','project-planner','family','local','stories','settings']],
 ['Workforce',['academies','campus','community']],
 ['Campuses',['bislig-campus','california-campus']],
 ['Business & Financials',['financials','simulations','rewards']],
-['Videos & Lectures',['videos','stories']],
+['Videos',['videos']],
 ['Share This App',['share']],
 ['PLASS Apps',['apps']],
 ['About Me',['about']]
